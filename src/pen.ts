@@ -53,13 +53,10 @@ export function createPen(start: number) {
   };
 
   return {
-    end: turn[STEPS],
     turnAt,
-    /**
-     * Fill in the trail behind the pen. `now` may run past the time the pen
-     * reached `at`: anything it covers beyond its table counts as fresh.
-     */
-    trail(out: Trail, time: number, at = turnAt(time)): void {
+    /** Fill in the trail behind the pen. */
+    trail(out: Trail, time: number): void {
+      const at = turnAt(time);
       const n = out.age.length;
       const head = Math.floor(at * n);
       let i = Math.min(STEPS, Math.ceil(clamp(time / totalSeconds) * STEPS));

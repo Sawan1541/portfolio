@@ -23,16 +23,23 @@ export const config = {
     { name: 'settle', seconds: 1.5, ease: 'smooth' },
   ],
 
-  playback: {
-    /** Skip and Escape: time to reach the intro page. Keep it under 0.5. */
-    skipSeconds: 0.42,
-    /** Replay: time to fade the page out, and again to fade the opening in. */
-    replayFade: 0.3,
-    /** Finger travel, in px, that counts as a swipe. */
-    swipe: 8,
+  /**
+   * Scrolling up at the top plays the same timeline backwards, frame for frame.
+   * This is how long that takes. At the forward length, it is an exact mirror.
+   */
+  reverseSeconds: 6,
+
+  input: {
+    /** Distance, in px, that counts as a scroll or swipe. */
+    travelNeeded: 8,
+    /**
+     * A scroll only starts the animation, either way, after a pause this long.
+     * Raise it if momentum ever sets it off. Lower it if it feels unresponsive.
+     */
+    separateSeconds: 0.4,
     /** After the end, scrolling unlocks once the wheel is quiet for this long. */
     quietSeconds: 0.16,
-    /** Leftover momentum is never ignored for longer than this. */
+    /** Leftover momentum never keeps the page locked for longer than this. */
     longestWait: 1.8,
   },
 
@@ -45,6 +52,8 @@ export const config = {
     radius: 0.24,
     /** Pace of the first circle while the page waits. */
     secondsPerTurn: 26,
+    /** After a reverse the circle is turning backwards. Time to ease it round. */
+    turnaround: 1.5,
   },
 
   pen: {
@@ -102,8 +111,10 @@ export const config = {
     openingTrail: 0.42,
     openingAlpha: 0.45,
     nameAlpha: 0.95,
-    /** Strength of moves between letters in the finished name. */
-    liftedAlpha: 0.07,
+    /** Strength of the joins between letters in the finished name. */
+    joinAlpha: 0.07,
+    /** Strength of the underline: the pen's way back from the e to the S. */
+    underlineAlpha: 0.11,
     /** Width of lifted moves compared with written ones. */
     liftedWidth: 0.6,
   },

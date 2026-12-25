@@ -1,11 +1,11 @@
 import { config } from './config';
 import { clamp, easings, lerp } from './ease';
-import { blurLoop, type PenPoint } from './path/geometry';
+import { blurLoop, longestLift, type PenPoint } from './path/geometry';
 import type { Trail } from './pen';
 
 const TAU = Math.PI * 2;
 /** Steps the fade and the cooling are drawn in: fine enough not to show. */
-const SHADES = 48;
+const SHADES = 96;
 const TONES = 32;
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -40,6 +40,11 @@ export function createInk(path: PenPoint[]) {
   // Lifts ease in and out, like a pen leaving the paper.
   const lifted = Float32Array.from(path, (p) => (p.up ? 1 : 0));
   blurLoop(lifted, 3);
+  // How faint each lift gets. The underline is by far the longest one. It is
+  // widened a little to cover the soft ends made by the blur.
+  const faint = new Float32Array(n).fill(ink.joinAlpha);
+  const underline = longestLift(path);
+  for (let i = -10; i < underline.length + 10; i++) faint[(underline.start + i + n) % n] = ink.underlineAlpha;
 
   let total = 0;
   for (let i = 0; i < n; i++) {
@@ -105,7 +110,7 @@ export function createInk(path: PenPoint[]) {
       c.fill();
     };
     const alphaAt = (i: number, k: number) =>
-      lerp(1 - k / length, 1, solid) * strength * lerp(1, ink.liftedAlpha, lifted[i] * lifting);
+      lerp(1 - k / length, 1, solid) * strength * lerp(1, faint[i], lifted[i] * lifting);
     const coolAt = (i: number) => Math.max(1 - (1 - clamp(trail.age[i] / ink.coolSeconds)) ** 2, settled);
 
     // The last little stretch, from the newest whole point up to the pen.

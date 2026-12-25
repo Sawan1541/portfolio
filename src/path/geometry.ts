@@ -121,3 +121,16 @@ export function paceLoop(
   blurLoop(y, cornering);
   return up.map((lifted, i) => ({ x: x[i], y: y[i], up: lifted }));
 }
+
+/** The longest stretch of the loop with the pen lifted. */
+export function longestLift(points: PenPoint[]): { start: number; length: number } {
+  const n = points.length;
+  let best = { start: 0, length: 0 };
+  let length = 0;
+  // Twice round, so a lift that crosses the end of the loop is seen whole.
+  for (let i = 0; i < n * 2; i++) {
+    length = points[i % n].up ? Math.min(length + 1, n) : 0;
+    if (length > best.length) best = { start: (i - length + 1) % n, length };
+  }
+  return best;
+}
