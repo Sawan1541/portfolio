@@ -58,9 +58,15 @@ export const config = {
   skipSeconds: 0.4,
   /** The word under the first circle. */
   hint: {
-    /** Font size in px, and weight: 400 is regular, 700 is bold. */
+    /**
+     * Font and weight. To swap them, put the new file and its license in
+     * public/fonts, then update @font-face in style.css, the preload in
+     * index.html, and these. A font on the device, like system-ui, needs only these.
+     */
+    font: 'Playpen Sans',
+    weight: 600,
+    /** Font size in px. */
     size: 15.6,
-    weight: 700,
     /** Strength of the letters, and of the soft glow round them. 0 is none, 1 is full. */
     brightness: 0.8,
     glow: 0.8,

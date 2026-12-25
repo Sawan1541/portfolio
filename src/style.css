@@ -1,3 +1,11 @@
+/* `fallback` stops trying after about 3 s, so a slow font never swaps in later. */
+@font-face {
+  font-family: 'Playpen Sans';
+  font-weight: 600;
+  font-display: fallback;
+  src: url('/fonts/playpen-sans-600.woff2') format('woff2');
+}
+
 :root {
   color-scheme: dark;
   background: #1b1c1e;
@@ -79,9 +87,10 @@ body {
   width: 100%;
   text-align: center;
   color: rgb(230 224 212 / var(--brightness));
+  font-family: var(--font), system-ui, sans-serif;
   font-size: calc(var(--size) * 1px);
   font-weight: var(--weight);
-  /* System fonts have a real bold. Never let the browser fake one. */
+  /* Never let the browser fake a weight the font doesn't have. */
   font-synthesis: none;
   text-shadow: 0 0 8px rgb(230 224 212 / var(--glow));
   pointer-events: none;
@@ -112,7 +121,7 @@ body {
   outline-offset: -6px;
 }
 
-:root[data-intro='opening'] #hint,
+:root[data-intro='opening'] #hint.ready,
 :root:is([data-intro='opening'], [data-intro='forward'], [data-intro='reverse']) #skip {
   opacity: 1;
   visibility: visible;

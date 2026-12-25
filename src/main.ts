@@ -159,6 +159,15 @@ function wake(): void {
 
 for (const [name, value] of Object.entries(config.hint)) hint.style.setProperty(`--${name}`, `${value}`);
 
+// The word waits for its font before it first fades in, so it never changes font in
+// view. If the font can't load in time, the browser settles on the system font.
+const FONT_WAIT = 3500;
+const { font, weight } = config.hint;
+Promise.race([
+  document.fonts.load(`${weight} 1em ${font}`).catch(() => {}),
+  new Promise((done) => setTimeout(done, FONT_WAIT)),
+]).then(() => hint.classList.add('ready'));
+
 function measure(): void {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
