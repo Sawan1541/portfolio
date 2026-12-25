@@ -33,7 +33,7 @@ export const config = {
    * The first play takes the full time set by `pacing`. Every play after it, in
    * either direction, is the same animation run at an even rate to last this long.
    */
-  replaySeconds: 5.5,
+  replaySeconds: 5,
 
   input: {
     /** Distance, in px, that counts as a scroll or swipe. */
