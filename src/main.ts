@@ -157,6 +157,8 @@ function wake(): void {
   requestAnimationFrame(frame);
 }
 
+for (const [name, value] of Object.entries(config.hint)) hint.style.setProperty(`--${name}`, `${value}`);
+
 function measure(): void {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
@@ -165,7 +167,6 @@ function measure(): void {
   layout = { width, height, header: { x, y, w, h } };
 
   hint.style.setProperty('--circle', `${height / 2 + Math.min(width, height) * config.opening.radius}px`);
-  hint.style.setProperty('--gap', `${config.hintGap}px`);
 
   const ratio = Math.min(devicePixelRatio, config.maxPixelRatio);
   canvas.width = Math.round(width * ratio);

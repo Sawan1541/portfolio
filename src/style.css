@@ -73,12 +73,17 @@ body {
  * moves up to stay clear of the browser's bottom bar, but never onto the circle.
  */
 #hint {
-  --lowest: calc(100svh - env(safe-area-inset-bottom) - 17px);
-  top: max(var(--circle) + 6px, min(var(--circle) + var(--gap), var(--lowest)));
+  --lowest: calc(100svh - env(safe-area-inset-bottom) - 1em - 4px);
+  top: max(var(--circle) + 6px, min(var(--circle) + var(--gap) * 1px, var(--lowest)));
   left: 0;
   width: 100%;
   text-align: center;
-  text-shadow: 0 0 7px currentColor;
+  color: rgb(230 224 212 / var(--brightness));
+  font-size: calc(var(--size) * 1px);
+  font-weight: var(--weight);
+  /* System fonts have a real bold. Never let the browser fake one. */
+  font-synthesis: none;
+  text-shadow: 0 0 8px rgb(230 224 212 / var(--glow));
   pointer-events: none;
 }
 

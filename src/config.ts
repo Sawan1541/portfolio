@@ -56,8 +56,17 @@ export const config = {
 
   /** Time the skip button takes to ease to where it is going. */
   skipSeconds: 0.4,
-  /** Space between the first circle and the word under it, in px. */
-  hintGap: 23,
+  /** The word under the first circle. */
+  hint: {
+    /** Font size in px, and weight: 400 is regular, 700 is bold. */
+    size: 15.6,
+    weight: 700,
+    /** Strength of the letters, and of the soft glow round them. 0 is none, 1 is full. */
+    brightness: 0.8,
+    glow: 0.8,
+    /** Space between the circle and the word, in px. */
+    gap: 23,
+  },
 
   /** Points sampled along the name, and how many circles redraw it. */
   samples: 2048,
