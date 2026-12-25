@@ -1,9 +1,9 @@
 /* `fallback` stops trying after about 3 s, so a slow font never swaps in later. */
 @font-face {
   font-family: 'Playpen Sans';
-  font-weight: 600;
+  font-weight: 500;
   font-display: fallback;
-  src: url('/fonts/playpen-sans-600.woff2') format('woff2');
+  src: url('/fonts/playpen-sans-500.woff2') format('woff2');
 }
 
 :root {

@@ -64,13 +64,13 @@ export const config = {
      * index.html, and these. A font on the device, like system-ui, needs only these.
      */
     font: 'Playpen Sans',
-    weight: 600,
+    weight: 500,
     /** Font size in px. */
-    size: 15.6,
+    size: 14,
     /** Strength of the word and arrow. 0 is none, 1 is full. */
     brightness: 0.8,
     /** Space between the circle and the word, in px. */
-    gap: 27,
+    gap: 19,
     /** Height of the arrow, and the space between it and the word, in px. */
     arrowSize: 16,
     arrowGap: 8,
