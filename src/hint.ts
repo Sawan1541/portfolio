@@ -12,10 +12,10 @@ const BELOW_LETTERS = 0.08;
 
 /** The word at the bottom of the opening frame, and its arrow. CSS fades them as one. */
 export function createHint(hint: HTMLElement) {
-  const { size, brightness, arrowGap, arrowSize } = config.hint;
+  const { brightness, arrowGap, arrowSize } = config.hint;
+  const size = config.lettering.scrollSize;
   const word = hint.querySelector('p')!;
   const set = (name: string, value: string | number) => hint.style.setProperty(`--${name}`, `${value}`);
-  set('size', `${size}px`);
   set('brightness', brightness);
   let circle = 0;
 

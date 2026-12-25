@@ -64,6 +64,9 @@ export const config = {
   lettering: {
     font: 'Playpen Sans',
     weight: 500,
+    /** Size of each word, in px. Below 11, SKIP gets hard to read. */
+    scrollSize: 14,
+    skipSize: 11,
     /**
      * Distance from the bottom of the screen to the line that SKIP and SCROLL's
      * arrow both stand on: the least, one that grows with the screen, and the most.
@@ -73,8 +76,6 @@ export const config = {
 
   /** The word SCROLL on the opening frame, and the arrow under it. */
   hint: {
-    /** Font size in px. */
-    size: 12,
     /** Strength of the word and arrow. 0 is none, 1 is full. */
     brightness: 0.8,
     /** Height of the arrow, and the space between it and the word, in px. */

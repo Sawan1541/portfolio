@@ -68,7 +68,7 @@ body {
   z-index: 1;
   margin: 0;
   color: rgb(230 224 212 / 0.6);
-  font: var(--weight) 13px/1 var(--font), system-ui, sans-serif;
+  font: var(--weight) var(--scroll-size)/1 var(--font), system-ui, sans-serif;
   /* Never let the browser fake a weight the font doesn't have. */
   font-synthesis: none;
   letter-spacing: 0.06em;
@@ -93,7 +93,6 @@ body {
   width: 100%;
   padding-bottom: var(--bottom);
   color: rgb(230 224 212 / var(--brightness));
-  font-size: var(--size);
   text-align: center;
   pointer-events: none;
 }
@@ -113,14 +112,16 @@ body {
   stroke-linejoin: round;
 }
 
-/* The padding makes it easy to tap. */
+/* The padding and least size make it easy to tap, however small the word. */
 #skip {
   right: calc(env(safe-area-inset-right) + clamp(4px, 2vw, 24px));
-  /* Its letters stand 18px above the bottom of the button. */
-  bottom: calc(env(safe-area-inset-bottom) + var(--bottom) - 18px);
-  min-width: 56px;
+  /* Puts the foot of its letters, which are centered in the button, on the line. */
+  bottom: calc(env(safe-area-inset-bottom) + var(--bottom) - 24px + 0.42em);
+  min-width: 61px;
   min-height: 48px;
   padding: 0 14px;
+  font-size: var(--skip-size);
+  text-align: right;
   border: 0;
   border-radius: 6px;
   background: none;
