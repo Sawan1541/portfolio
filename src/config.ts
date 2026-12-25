@@ -56,7 +56,7 @@ export const config = {
 
   /** Time the skip button takes to ease to where it is going. */
   skipSeconds: 0.4,
-  /** The word under the first circle. */
+  /** The word under the first circle, and the arrow under that. */
   hint: {
     /**
      * Font and weight. To swap them, put the new file and its license in
@@ -67,11 +67,13 @@ export const config = {
     weight: 600,
     /** Font size in px. */
     size: 15.6,
-    /** Strength of the letters, and of the soft glow round them. 0 is none, 1 is full. */
+    /** Strength of the word and arrow. 0 is none, 1 is full. */
     brightness: 0.8,
-    glow: 0.8,
     /** Space between the circle and the word, in px. */
-    gap: 23,
+    gap: 27,
+    /** Height of the arrow, and the space between it and the word, in px. */
+    arrowSize: 16,
+    arrowGap: 8,
   },
 
   /** Points sampled along the name, and how many circles redraw it. */

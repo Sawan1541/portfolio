@@ -77,23 +77,39 @@ body {
 }
 
 /*
- * Just under the first circle, whose lower edge is --circle. On a short screen it
- * moves up to stay clear of the browser's bottom bar, but never onto the circle.
+ * Under the first circle. The box ends just above the browser's bottom bar, as if the
+ * bar were showing, and the script fits the word and arrow between the two.
  */
 #hint {
-  --lowest: calc(100svh - env(safe-area-inset-bottom) - 1em - 4px);
-  top: max(var(--circle) + 6px, min(var(--circle) + var(--gap) * 1px, var(--lowest)));
+  box-sizing: border-box;
+  top: 0;
   left: 0;
   width: 100%;
-  text-align: center;
+  height: calc(100svh - env(safe-area-inset-bottom) - 4px);
+  padding-top: var(--top);
   color: rgb(230 224 212 / var(--brightness));
   font-family: var(--font), system-ui, sans-serif;
-  font-size: calc(var(--size) * 1px);
+  font-size: var(--size);
   font-weight: var(--weight);
   /* Never let the browser fake a weight the font doesn't have. */
   font-synthesis: none;
-  text-shadow: 0 0 8px rgb(230 224 212 / var(--glow));
+  text-align: center;
   pointer-events: none;
+}
+
+#hint p {
+  margin: 0;
+}
+
+#hint svg {
+  display: block;
+  height: var(--arrow-size);
+  margin: var(--arrow-gap) auto 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* The padding makes it easy to tap. */

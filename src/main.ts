@@ -3,6 +3,7 @@ import { config } from './config';
 import { crossfade } from './crossfade';
 import { createCursor } from './cursor';
 import { grain } from './grain';
+import { createHint } from './hint';
 import { createInput } from './input';
 import { paceLoop, readPath, type PathEntry } from './path/geometry';
 import entries from './path/name-path.json';
@@ -13,7 +14,7 @@ import { momentAt, totalSeconds } from './timeline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const nameplate = document.querySelector<HTMLElement>('#nameplate')!;
-const hint = document.querySelector<HTMLElement>('#hint')!;
+const placeHint = createHint(document.querySelector<HTMLElement>('#hint')!);
 const skip = document.querySelector<HTMLButtonElement>('#skip')!;
 const context = canvas.getContext('2d')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -157,17 +158,6 @@ function wake(): void {
   requestAnimationFrame(frame);
 }
 
-for (const [name, value] of Object.entries(config.hint)) hint.style.setProperty(`--${name}`, `${value}`);
-
-// The word waits for its font before it first fades in, so it never changes font in
-// view. If the font can't load in time, the browser settles on the system font.
-const FONT_WAIT = 3500;
-const { font, weight } = config.hint;
-Promise.race([
-  document.fonts.load(`${weight} 1em ${font}`).catch(() => {}),
-  new Promise((done) => setTimeout(done, FONT_WAIT)),
-]).then(() => hint.classList.add('ready'));
-
 function measure(): void {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
@@ -175,7 +165,7 @@ function measure(): void {
   const { x, y, width: w, height: h } = nameplate.getBoundingClientRect();
   layout = { width, height, header: { x, y, w, h } };
 
-  hint.style.setProperty('--circle', `${height / 2 + Math.min(width, height) * config.opening.radius}px`);
+  placeHint(height / 2 + Math.min(width, height) * config.opening.radius);
 
   const ratio = Math.min(devicePixelRatio, config.maxPixelRatio);
   canvas.width = Math.round(width * ratio);
