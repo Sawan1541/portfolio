@@ -1,26 +1,26 @@
 import { config } from './config';
+import { clamp, easings, lerp, ramp } from './ease';
+import { createInk } from './ink';
 import { dft } from './path/dft';
 import type { PenPoint, Point } from './path/geometry';
+import type { Trail } from './pen';
 
 const TAU = Math.PI * 2;
-/** Steps the trail's fade is drawn in. */
-const SHADES = 40;
 
 type Box = { x: number; y: number; w: number; h: number };
 export type Layout = { width: number; height: number; header: Box };
 
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const mix = (a: Point, b: Point, t: number): Point => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
-/** Eased 0 to 1 as v goes from a to b, flat at both ends. */
-const ease = (a: number, b: number, v: number) => {
-  const t = clamp((v - a) / (b - a));
-  return t * t * t * (t * (t * 6 - 15) + 10);
+/** Everything that changes over time. A frame depends only on this. */
+export type Pose = {
+  /** 0 to 1: circles joining, and the name moving to its place. */
+  build: number;
+  settle: number;
+  /** Turns the pen has made round the path, and the ink it left behind. */
+  turn: number;
+  trail: Trail;
 };
 
-/** Strength of the opening's own slow turn at a scroll position. */
-export const idleStrength = (progress: number) => 1 - ease(0.003, 0.05, progress);
-
+const mix = (a: Point, b: Point, t: number): Point => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
 function bounds(points: Point[]): Box {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const { x, y } of points) {
@@ -38,6 +38,7 @@ export function createScene(path: PenPoint[]) {
   const circles = all.slice(0, config.circles);
   const count = circles.length;
   const box = bounds(path.filter((p) => !p.up));
+  const drawInk = createInk(path);
   const boxCenter = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
 
   // curves[k] is the whole line as drawn by the k largest circles. Working
@@ -54,33 +55,31 @@ export function createScene(path: PenPoint[]) {
     curves.push(curve);
   }
 
-  /** Draw one frame. It depends only on its arguments, so scrolling reverses exactly. */
-  return function draw(c: CanvasRenderingContext2D, layout: Layout, progress: number, idle: number): void {
-    const { color, line, timeline, opening, pen, orbits } = config;
+  // One blended curve, reused every frame.
+  const curve = new Float32Array(n * 2);
+
+  return function draw(c: CanvasRenderingContext2D, layout: Layout, pose: Pose): void {
+    const { color, chain, ink, opening, pen, orbits } = config;
+    const { build, settle: ending, turn, trail } = pose;
     const { width: W, height: H, header } = layout;
     const side = Math.min(W, H);
     const middle = { x: W / 2, y: H / 2 };
 
-    const build = clamp(progress / timeline.buildEnd);
-    const ending = ease(timeline.endingStart, 1, progress);
-    const drift = clamp((progress - timeline.endingStart) / (1 - timeline.endingStart));
-    const turn = build * pen.turns + drift * pen.endingDrift + idle * idleStrength(progress);
-
     // Circles arrive one at a time, quickening as they get smaller.
     const amount = Math.pow(count, build);
     const whole = Math.min(Math.floor(amount), count);
-    const partial = ease(0, 1, amount - whole);
+    const partial = easings.smooth(clamp(amount - whole));
     const weight = (j: number) => (j < whole ? 1 : j === whole ? partial : 0);
 
     // Camera while building: from the first circle out to the whole name.
-    const settle = ease(0, 0.42, build);
+    const zoom = ramp(0, 0.42, build);
     const nameScale = Math.min(
       Math.min(W * config.name.widthShare, config.name.maxWidth) / box.w,
       (H * config.name.heightShare) / box.h,
     );
     const openScale = (side * opening.radius) / circles[0].radius;
-    const scale = openScale * Math.pow(nameScale / openScale, settle);
-    const focus = mix(center, boxCenter, settle);
+    const scale = openScale * Math.pow(nameScale / openScale, zoom);
+    const focus = mix(center, boxCenter, zoom);
 
     // The name's own camera, which carries on into the header.
     const headerScale = Math.min(header.w / box.w, header.h / box.h);
@@ -88,12 +87,11 @@ export function createScene(path: PenPoint[]) {
     const lineAt = mix(middle, { x: header.x + header.w / 2, y: header.y + header.h / 2 }, ending);
 
     c.clearRect(0, 0, W, H);
-    c.lineJoin = 'round';
 
     // The chain of circles, opening out into concentric orbits.
     c.strokeStyle = color.bone;
-    c.lineWidth = line.hairline;
-    const visible = lerp(1, 0.6, ease(0.4, 1, build));
+    c.lineWidth = chain.hairline;
+    const visible = lerp(1, 0.6, ramp(0.4, 1, build));
     let hub = { x: middle.x + (center.x - focus.x) * scale, y: middle.y + (center.y - focus.y) * scale };
     let dot = hub;
     const arms = new Path2D();
@@ -113,10 +111,10 @@ export function createScene(path: PenPoint[]) {
       const at = spreads ? mix(hub, middle, ending) : hub;
       const size = spreads ? lerp(r, target, ending) : r;
       // Tiny circles crowd around the pen, so they are drawn fainter.
-      const chainAlpha = line.circleAlpha * visible * w * Math.min(1, r / line.fullCircleRadius);
+      const chainAlpha = chain.circleAlpha * visible * w * Math.min(1, r / chain.fullCircleRadius);
       const alpha = spreads
         ? lerp(chainAlpha, isOrbit ? orbits.alpha : 0, ending)
-        : chainAlpha * (1 - ease(0, 0.15, ending));
+        : chainAlpha * (1 - ramp(0, 0.15, ending));
       if (size > 0.6 && alpha > 0.004) {
         c.globalAlpha = alpha;
         c.beginPath();
@@ -127,51 +125,25 @@ export function createScene(path: PenPoint[]) {
       if (j === 0) dot = { x: middle.x + target * Math.cos(a), y: middle.y + target * Math.sin(a) };
       hub = tip;
     }
-    c.globalAlpha = line.armAlpha * visible * (1 - ease(0, 0.5, ending));
+    c.globalAlpha = chain.armAlpha * visible * (1 - ramp(0, 0.5, ending));
     if (c.globalAlpha > 0) c.stroke(arms);
 
     // The line itself, trailing back from the pen.
     const from = curves[whole];
     const to = curves[Math.min(whole + 1, count)];
-    const px = (i: number) => lineAt.x + (lerp(from[i * 2], to[i * 2], partial) - focus.x) * lineScale;
-    const py = (i: number) => lineAt.y + (lerp(from[i * 2 + 1], to[i * 2 + 1], partial) - focus.y) * lineScale;
-
-    const length = lerp(line.openingTrail, 1, ease(0.02, 0.4, build)) * n;
-    const solid = ease(0.35, 0.92, build);
-    const strength = lerp(line.openingAlpha, line.nameAlpha, ease(0, 0.5, build));
-    const lifted = lerp(1, line.penUpAlpha, ease(0.4, 0.95, build));
-    const head = (((turn % 1) + 1) % 1) * n;
-    const newest = Math.floor(head);
-    const wrap = (i: number) => ((i % n) + n) % n;
-
-    c.lineWidth = lerp(1, line.name, settle);
-    c.beginPath();
-    c.moveTo(hub.x, hub.y);
-    // Before the ending the pen touches the line. After it, the line has left.
-    if (ending > 0) c.moveTo(px(newest), py(newest));
-    else c.lineTo(px(newest), py(newest));
-    let shade = SHADES;
-    let up = path[wrap(newest + 1)].up;
-    const flush = () => {
-      c.globalAlpha = (shade / SHADES) * strength * (up ? lifted : 1);
-      c.stroke();
-    };
-    const steps = Math.min(Math.floor(length), n);
-    for (let k = 1; k <= steps; k++) {
-      const older = wrap(newest - k);
-      const nextShade = Math.round(SHADES * lerp(1 - k / length, 1, solid));
-      const nextUp = path[wrap(older + 1)].up;
-      if (nextShade !== shade || nextUp !== up) {
-        flush();
-        shade = nextShade;
-        up = nextUp;
-        const last = wrap(older + 1);
-        c.beginPath();
-        c.moveTo(px(last), py(last));
-      }
-      c.lineTo(px(older), py(older));
-    }
-    flush();
+    for (let i = 0; i < n * 2; i++) curve[i] = lerp(from[i], to[i], partial);
+    drawInk(c, {
+      curve,
+      toX: (x) => lineAt.x + (x - focus.x) * lineScale,
+      toY: (y) => lineAt.y + (y - focus.y) * lineScale,
+      head: turn * n,
+      length: lerp(ink.openingTrail, 1, ramp(0.02, 0.4, build)) * n,
+      trail,
+      solid: ramp(0.35, 0.92, build),
+      strength: lerp(ink.openingAlpha, ink.nameAlpha, ramp(0, 0.5, build)),
+      lifting: ramp(0.4, 0.95, build),
+      settled: ending,
+    });
 
     const point = mix(hub, dot, ending);
     c.globalAlpha = 1;

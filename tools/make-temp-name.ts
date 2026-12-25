@@ -1,7 +1,7 @@
 // Writes the temporary "Sawan Panse" path. Run: node tools/make-temp-name.ts
 // This overwrites src/path/name-path.json, including a path you drew yourself.
 import { writeFileSync } from 'node:fs';
-import { resampleClosed, writePath } from '../src/path/geometry.ts';
+import { resampleClosed, writePath, type PenPoint } from '../src/path/geometry.ts';
 import { closedHobby, type Knot } from './hobby.ts';
 
 /**
@@ -86,21 +86,44 @@ const tail: Knot[] = [
   [130, -78, 188],
 ];
 
-const knots: Knot[] = [
-  ...S,
-  ...at(168, a),
-  ...at(306, w),
-  ...at(462, a),
-  ...at(610, n),
-  ...at(846, P),
-  ...at(968, a),
-  ...at(1112, n),
-  ...at(1246, s),
-  ...at(1336, e),
-  ...at(1336, tail),
-  [700, -62, 180],
-  [0, -84, 178],
+/** The letters in writing order, each with its offset. */
+const letters: Knot[][] = [
+  S,
+  at(168, a),
+  at(306, w),
+  at(462, a),
+  at(610, n),
+  at(846, P),
+  at(968, a),
+  at(1112, n),
+  at(1246, s),
+  at(1336, e),
 ];
 
-const slanted = closedHobby(knots).map((p) => ({ x: p.x + p.y * SLANT, y: -p.y }));
-writeFileSync(new URL('../src/path/name-path.json', import.meta.url), writePath(resampleClosed(slanted, 2048)));
+const knots: Knot[] = [...letters.flat(), ...at(1336, tail), [700, -62, 180], [0, -84, 178]];
+
+// Everything between a letter's last knot and the next letter's first is a pen
+// lift, including the way back under the name. It is drawn almost invisibly.
+const lifted = new Set<number>();
+let last = -1;
+for (const letter of letters) {
+  if (last >= 0) lifted.add(last);
+  last += letter.length;
+}
+for (let k = last; k < knots.length; k++) lifted.add(k);
+
+// The upstroke into the s is part of the letter, so only the start is lifted.
+const upstroke = letters.slice(0, 8).flat().length - 1;
+
+const STEPS = 48;
+const isLifted = (i: number) => {
+  const k = Math.floor(i / STEPS);
+  return lifted.has(k) && !(k === upstroke && i % STEPS > STEPS * 0.35);
+};
+const points: PenPoint[] = closedHobby(knots, STEPS).map((p, i, all) => ({
+  x: p.x + p.y * SLANT,
+  y: -p.y,
+  // A point is lifted if the stretch leading to it is.
+  up: isLifted((i - 1 + all.length) % all.length),
+}));
+writeFileSync(new URL('../src/path/name-path.json', import.meta.url), writePath(resampleClosed(points, 2048)));
