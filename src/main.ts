@@ -212,6 +212,9 @@ skip.addEventListener('keydown', (e) => {
 });
 
 new ResizeObserver(measure).observe(canvas);
+// If the browser's graphics process restarts, the canvas comes back empty and with
+// its scale reset. Set it up again and redraw the moment being shown.
+canvas.addEventListener('contextrestored', measure);
 reduced.addEventListener('change', () => {
   if (!reduced.matches || mode === 'page') return;
   poseAt(totalSeconds);

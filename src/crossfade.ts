@@ -19,4 +19,6 @@ export function crossfade(canvases: HTMLCanvasElement[]): void {
 
   const fade = copy.animate({ opacity: [1, 0] }, { duration: config.skipSeconds * 1000, easing: 'ease-in-out', fill: 'forwards' });
   fade.onfinish = () => copy.remove();
+  // A graphics restart would leave the copy empty.
+  copy.addEventListener('contextlost', () => copy.remove());
 }

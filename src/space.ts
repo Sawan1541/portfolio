@@ -105,10 +105,13 @@ export function createSpace(canvas: HTMLCanvasElement, circles: Circle[], redraw
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     places = null;
+    // Browsers show a white box in place of a lost canvas.
+    canvas.style.visibility = 'hidden';
   });
   canvas.addEventListener('webglcontextrestored', () => {
     places = build(gl);
     redraw();
+    if (places) canvas.style.visibility = '';
   });
 
   const masses = new Float32Array(MASSES * 4);
