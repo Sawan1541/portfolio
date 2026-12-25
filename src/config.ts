@@ -65,7 +65,7 @@ export const config = {
     font: 'Playpen Sans',
     weight: 500,
     /** Size of each word, in px. Below 11, SKIP gets hard to read. */
-    scrollSize: 14,
+    scrollSize: 12,
     skipSize: 11,
     /**
      * Distance from the bottom of the screen to the line that SKIP and SCROLL's
