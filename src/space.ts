@@ -1,7 +1,7 @@
 import { config } from './config';
 import type { Circle } from './path/dft';
 import type { createPen } from './pen';
-import { bendAt, fillRipples, LAGS } from './ripples';
+import { fillRipples, LAGS } from './ripples';
 import type { Bodies } from './scene';
 import { BROAD, broadTile, FINE, fineTile, RANGE, SPECK } from './speckle';
 
@@ -131,11 +131,11 @@ export function createSpace(canvas: HTMLCanvasElement, circles: Circle[], redraw
       if (!places) return;
       const { bending, softness, penBending, rippleSpeed, cursorStrength, cursorRadius } = config.space;
       const side = Math.min(width, height);
-      const bend = bendAt(time);
-      // Reach and softening shrink together, so a pull closes to a point as it fades.
+      // Only the pull weakens as the circles fade. The softening stays, so the grain
+      // flattens where it is instead of closing to a point.
       const put = (i: number, x: number, y: number, einstein: number) => {
-        const square = einstein * einstein * bend;
-        masses.set([x, y, square, Math.max(square * softness * softness, 1)], i * 4);
+        const square = einstein * einstein;
+        masses.set([x, y, square * bodies.presence, Math.max(square * softness * softness, 1)], i * 4);
       };
       bodies.circles.forEach(({ x, y, r }, i) => put(i, x, y, r * bending));
       put(MASSES - 2, bodies.pen.x, bodies.pen.y, side * penBending);
@@ -143,7 +143,7 @@ export function createSpace(canvas: HTMLCanvasElement, circles: Circle[], redraw
       masses.set([cursor.x, cursor.y, spread * cursorStrength * cursor.strength, spread], (MASSES - 1) * 4);
 
       // Look far enough back to cover the whole screen.
-      const { x, y } = bodies.circles[0];
+      const { x, y } = bodies.source;
       const farthest = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
       const speed = (rippleSpeed * Math.hypot(width, height)) / 2;
       fillRipples(past, circles, pen, time, farthest / speed);

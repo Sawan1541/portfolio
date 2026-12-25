@@ -21,7 +21,14 @@ export type Pose = {
 };
 
 /** Where the largest circles and the pen are on the screen, in px. */
-export type Bodies = { circles: { x: number; y: number; r: number }[]; pen: Point };
+export type Bodies = {
+  circles: { x: number; y: number; r: number }[];
+  pen: Point;
+  /** Where ripples spread from. */
+  source: Point;
+  /** 1 while the circles are fully there, down to 0 once they have faded. */
+  presence: number;
+};
 
 const mix = (a: Point, b: Point, t: number): Point => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
 function bounds(points: Point[]): Box {
@@ -75,8 +82,8 @@ export function createScene(path: PenPoint[]) {
   const lineStart = travelAt(Math.floor(config.pen.turns - nameEnd) + nameEnd);
   const lineLength = travelAt(config.pen.turns) - lineStart;
 
-  /** How visible the dot is. It depends only on where the pen is along the underline. */
-  function dotAlpha(turn: number): number {
+  /** How visible the circles and dot are. It depends only on where the pen is along the underline. */
+  function presenceAt(turn: number): number {
     const from = Math.min(config.pen.dotFadeFrom, 0.999);
     const faded = clamp(((travelAt(turn) - lineStart) / lineLength - from) / (1 - from));
     // It eases in. The pen slowing to a stop eases it out.
@@ -89,8 +96,7 @@ export function createScene(path: PenPoint[]) {
   const largest = circles.slice(0, config.space.bodies);
 
   function draw(c: CanvasRenderingContext2D, layout: Layout, pose: Pose): Bodies {
-    const bodies: Bodies = { circles: largest.map(() => ({ x: 0, y: 0, r: 0 })), pen: { x: 0, y: 0 } };
-    const { color, chain, ink, opening, pen, orbits } = config;
+    const { color, chain, ink, opening, pen } = config;
     const { build, settle: ending, turn, trail } = pose;
     const { width: W, height: H, header } = layout;
     const side = Math.min(W, H);
@@ -119,12 +125,15 @@ export function createScene(path: PenPoint[]) {
 
     c.clearRect(0, 0, W, H);
 
-    // The chain of circles, opening out into concentric orbits.
+    // The chain of circles. It keeps turning in place while it fades.
+    const presence = presenceAt(turn);
     c.strokeStyle = color.bone;
     c.lineWidth = chain.hairline;
     const visible = lerp(1, 0.6, ramp(0.4, 1, build));
     let hub = { x: middle.x + (center.x - focus.x) * scale, y: middle.y + (center.y - focus.y) * scale };
-    let dot = hub;
+    // As the name leaves, the ripples' source drifts to the middle of the screen.
+    const source = mix(hub, middle, ending);
+    const bodies: Bodies = { circles: largest.map(() => ({ x: 0, y: 0, r: 0 })), pen: hub, source, presence };
     const arms = new Path2D();
     arms.moveTo(hub.x, hub.y);
     for (let j = 0; j < count; j++) {
@@ -136,28 +145,18 @@ export function createScene(path: PenPoint[]) {
       const tip = { x: hub.x + r * Math.cos(a), y: hub.y + r * Math.sin(a) };
       arms.lineTo(tip.x, tip.y);
 
-      const isOrbit = j < orbits.radii.length;
-      const spreads = isOrbit || j < orbits.spread;
-      const target = side * orbits.radii[orbits.radii.length - 1 - (j % orbits.radii.length)];
-      const at = spreads ? mix(hub, middle, ending) : hub;
-      const size = spreads ? lerp(r, target, ending) : r;
-      if (j < largest.length) bodies.circles[j] = { ...at, r };
+      if (j < largest.length) bodies.circles[j] = { ...hub, r };
       // Tiny circles crowd around the pen, so they are drawn fainter.
-      const chainAlpha = chain.circleAlpha * visible * w * Math.min(1, r / chain.fullCircleRadius);
-      const alpha = spreads
-        ? lerp(chainAlpha, isOrbit ? orbits.alpha : 0, ending)
-        : chainAlpha * (1 - ramp(0, 0.15, ending));
-      if (size > 0.6 && alpha > 0.004) {
+      const alpha = chain.circleAlpha * visible * w * Math.min(1, r / chain.fullCircleRadius) * presence;
+      if (r > 0.6 && alpha > 0.004) {
         c.globalAlpha = alpha;
         c.beginPath();
-        c.arc(at.x, at.y, size, 0, TAU);
+        c.arc(hub.x, hub.y, r, 0, TAU);
         c.stroke();
       }
-      // For the background, the pen's pull ends up riding the outermost orbit.
-      if (j === 0) dot = { x: middle.x + target * Math.cos(a), y: middle.y + target * Math.sin(a) };
       hub = tip;
     }
-    c.globalAlpha = chain.armAlpha * visible * (1 - ramp(0, 0.5, ending));
+    c.globalAlpha = chain.armAlpha * visible * presence;
     if (c.globalAlpha > 0) c.stroke(arms);
 
     // The line itself, trailing back from the pen.
@@ -178,16 +177,15 @@ export function createScene(path: PenPoint[]) {
     });
 
     // The dot stays on the tip of the line, wherever the name is.
-    const strength = dotAlpha(turn);
-    if (strength > 0.002) {
+    if (presence > 0.002) {
       const shrunk = lineScale / scale;
-      c.globalAlpha = strength;
+      c.globalAlpha = presence;
       c.fillStyle = color.copper;
       c.beginPath();
       c.arc(lineAt.x + (hub.x - middle.x) * shrunk, lineAt.y + (hub.y - middle.y) * shrunk, pen.dotRadius, 0, TAU);
       c.fill();
     }
-    bodies.pen = mix(hub, dot, ending);
+    bodies.pen = hub;
     return bodies;
   }
 

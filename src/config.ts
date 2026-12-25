@@ -125,7 +125,8 @@ export const config = {
     dotRadius: 2.6,
     /**
      * How far along the line under the name the copper dot starts to fade, from 0 to 1.
-     * It is gone exactly when the line is finished. 0.5 is halfway.
+     * The circles and the bend they make in the background fade with it. All are gone
+     * exactly when the line is finished. 0.5 is halfway.
      */
     dotFadeFrom: 0.5,
   },
@@ -177,14 +178,6 @@ export const config = {
   name: { widthShare: 0.84, heightShare: 0.42, maxWidth: 1120 },
   /** Size of the name once it reaches the header, in px. */
   header: { width: 210, maxWidthShare: 0.5 },
-
-  orbits: {
-    /** Radii, as shares of the shorter screen side. One orbit per entry. */
-    radii: [0.13, 0.23, 0.33, 0.43],
-    alpha: 0.3,
-    /** How many circles visibly spread out. The rest fade in place. */
-    spread: 32,
-  },
 
   /**
    * The background: fine graphite grain that never moves by itself. It shows space

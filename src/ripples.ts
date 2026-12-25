@@ -10,8 +10,8 @@ export const LAGS = 128;
 /** Seconds the last ripple takes to pass. */
 const PULSE = 0.5;
 
-/** 1 while the circles are building, easing to 0 as the page settles flat. */
-export const bendAt = (time: number) => 1 - ramp(complete - 0.2, totalSeconds - 0.4, time);
+/** 1 while the circles are building, easing to 0 as the page settles. */
+const calmAt = (time: number) => 1 - ramp(complete - 0.2, totalSeconds - 0.4, time);
 
 /**
  * What left the centre at each moment of the recent past. A ripple travels at a
@@ -32,7 +32,7 @@ export function fillRipples(
   const start = pen.turnAt(0);
   // Before the start the first circle was turning gently, as it does while waiting.
   const turnAt = (t: number) => (t < 0 ? start + t * idle : pen.turnAt(t));
-  const calm = bendAt(time);
+  const calm = calmAt(time);
   const over = 1 - ramp(totalSeconds - 0.4, totalSeconds, time);
 
   for (let i = 0; i < LAGS; i++) {
