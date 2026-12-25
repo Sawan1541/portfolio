@@ -1,0 +1,38 @@
+:root {
+  color-scheme: dark;
+  background: #1b1c1e;
+  color: #e6e0d4;
+}
+
+body {
+  margin: 0;
+}
+
+/* The canvas draws the visible name into this box. The text is for screen readers. */
+#nameplate {
+  position: fixed;
+  z-index: 1;
+  top: calc(env(safe-area-inset-top) + clamp(20px, 3vw, 36px));
+  left: calc(env(safe-area-inset-left) + clamp(20px, 3vw, 40px));
+  height: 52px;
+  margin: 0;
+  overflow: hidden;
+  color: transparent;
+  font: 16px/52px system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#intro {
+  min-height: 100lvh;
+}
+
+#stage,
+#grain {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Path check</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body { margin: 0; padding: 5vmin; background: #1b1c1e; color: #8f8a80; font: 13px/1.5 system-ui, sans-serif; }
+      canvas { display: block; width: 100%; }
+      p { margin: 0 0 4px; }
+      #steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; margin-top: 48px; }
+    </style>
+    <script type="module" src="/src/dev/path-preview.ts"></script>
+  </head>
+  <body>
+    <p>The handwritten path</p>
+    <canvas id="full"></canvas>
+    <div id="steps"></div>
+  </body>
+</html>
