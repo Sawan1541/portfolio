@@ -2,7 +2,7 @@ import { config } from './config';
 import { clamp, easings, lerp, ramp } from './ease';
 import { createInk } from './ink';
 import { dft } from './path/dft';
-import type { PenPoint, Point } from './path/geometry';
+import { longestLift, type PenPoint, type Point } from './path/geometry';
 import type { Trail } from './pen';
 
 const TAU = Math.PI * 2;
@@ -18,6 +18,8 @@ export type Pose = {
   /** Turns the pen has made round the path, and the ink it left behind. */
   turn: number;
   trail: Trail;
+  /** Seconds on the timeline that pass in each real second. */
+  rate: number;
 };
 
 /** Where the largest circles and the pen are on the screen, in px. */
@@ -58,6 +60,9 @@ export function createScene(path: PenPoint[]) {
     curves.push(curve);
   }
 
+  // Where the last letter ends. From there the pen only makes its way back.
+  const nameEnd = longestLift(path).start;
+
   // One blended curve, reused every frame.
   const curve = new Float32Array(n * 2);
 
@@ -66,7 +71,7 @@ export function createScene(path: PenPoint[]) {
   function draw(c: CanvasRenderingContext2D, layout: Layout, pose: Pose): Bodies {
     const bodies: Bodies = { circles: largest.map(() => ({ x: 0, y: 0, r: 0 })), pen: { x: 0, y: 0 } };
     const { color, chain, ink, opening, pen, orbits } = config;
-    const { build, settle: ending, turn, trail } = pose;
+    const { build, settle: ending, turn, trail, rate } = pose;
     const { width: W, height: H, header } = layout;
     const side = Math.min(W, H);
     const middle = { x: W / 2, y: H / 2 };
@@ -128,7 +133,7 @@ export function createScene(path: PenPoint[]) {
         c.arc(at.x, at.y, size, 0, TAU);
         c.stroke();
       }
-      // The pen's point ends up riding the outermost orbit.
+      // The pen itself, now unseen, ends up riding the outermost orbit.
       if (j === 0) dot = { x: middle.x + target * Math.cos(a), y: middle.y + target * Math.sin(a) };
       hub = tip;
     }
@@ -139,10 +144,12 @@ export function createScene(path: PenPoint[]) {
     const from = curves[whole];
     const to = curves[Math.min(whole + 1, count)];
     for (let i = 0; i < n * 2; i++) curve[i] = lerp(from[i], to[i], partial);
+    const toX = (x: number) => lineAt.x + (x - focus.x) * lineScale;
+    const toY = (y: number) => lineAt.y + (y - focus.y) * lineScale;
     drawInk(c, {
       curve,
-      toX: (x) => lineAt.x + (x - focus.x) * lineScale,
-      toY: (y) => lineAt.y + (y - focus.y) * lineScale,
+      toX,
+      toY,
       head: turn * n,
       length: lerp(ink.openingTrail, 1, ramp(0.02, 0.4, build)) * n,
       trail,
@@ -152,13 +159,18 @@ export function createScene(path: PenPoint[]) {
       settled: ending,
     });
 
-    const point = mix(hub, dot, ending);
-    c.globalAlpha = 1;
-    c.fillStyle = color.copper;
-    c.beginPath();
-    c.arc(point.x, point.y, pen.dotRadius, 0, TAU);
-    c.fill();
-    bodies.pen = point;
+    // The dot is the pen's tip until the name is written, then fades where it ends.
+    const written = turn >= 1 + nameEnd / n;
+    const faded = written ? easings.smooth(clamp(trail.age[nameEnd] / (pen.dotFade * rate))) : 0;
+    if (faded < 1) {
+      const tip = written ? { x: toX(curve[nameEnd * 2]), y: toY(curve[nameEnd * 2 + 1]) } : hub;
+      c.globalAlpha = 1 - faded;
+      c.fillStyle = color.copper;
+      c.beginPath();
+      c.arc(tip.x, tip.y, pen.dotRadius, 0, TAU);
+      c.fill();
+    }
+    bodies.pen = mix(hub, dot, ending);
     return bodies;
   }
 

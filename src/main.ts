@@ -52,7 +52,7 @@ let drawn = false;
 
 /** The pen's trip. The reverse retraces the same one the forward play took. */
 let pen = createPen(0);
-const pose: Pose = { build: 1, settle: 1, turn: 0, trail: createTrail(path.length) };
+const pose: Pose = { build: 1, settle: 1, turn: 0, trail: createTrail(path.length), rate };
 
 const input = createInput(
   (direction) => !reduced.matches && mode === (direction > 0 ? 'opening' : 'page'),
@@ -103,6 +103,7 @@ function poseAt(time: number): void {
   pose.build = build;
   pose.settle = settle;
   pose.turn = pen.turnAt(time);
+  pose.rate = rate;
   pen.trail(pose.trail, time);
 }
 
