@@ -61,16 +61,22 @@ export const config = {
    * its license in public/fonts, then update @font-face in style.css, the preload in
    * index.html, and these. A font on the device, like system-ui, needs only these.
    */
-  lettering: { font: 'Playpen Sans', weight: 500 },
+  lettering: {
+    font: 'Playpen Sans',
+    weight: 500,
+    /**
+     * Distance from the bottom of the screen to the line that SKIP and SCROLL's
+     * arrow both stand on: the least, one that grows with the screen, and the most.
+     */
+    bottom: 'clamp(17px, 2vw + 13px, 33px)',
+  },
 
-  /** The word under the first circle, and the arrow under that. */
+  /** The word SCROLL on the opening frame, and the arrow under it. */
   hint: {
     /** Font size in px. */
     size: 12,
     /** Strength of the word and arrow. 0 is none, 1 is full. */
     brightness: 0.8,
-    /** Space between the circle and the word, in px. */
-    gap: 19,
     /** Height of the arrow, and the space between it and the word, in px. */
     arrowSize: 16,
     arrowGap: 8,

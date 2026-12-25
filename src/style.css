@@ -79,16 +79,19 @@ body {
 }
 
 /*
- * Under the first circle. The box ends just above the browser's bottom bar, as if the
- * bar were showing, and the script fits the word and arrow between the two.
+ * The box is the visible part of the screen, above any browser bar and home indicator.
+ * The word and arrow stand at its bottom, and the script keeps them off the circle.
  */
 #hint {
   box-sizing: border-box;
   top: 0;
+  bottom: env(safe-area-inset-bottom);
   left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   width: 100%;
-  height: calc(100svh - env(safe-area-inset-bottom) - 4px);
-  padding-top: var(--top);
+  padding-bottom: var(--bottom);
   color: rgb(230 224 212 / var(--brightness));
   font-size: var(--size);
   text-align: center;
@@ -100,7 +103,7 @@ body {
 }
 
 #hint svg {
-  display: block;
+  flex: none;
   height: var(--arrow-size);
   margin: var(--arrow-gap) auto 0;
   fill: none;
@@ -113,7 +116,8 @@ body {
 /* The padding makes it easy to tap. */
 #skip {
   right: calc(env(safe-area-inset-right) + clamp(4px, 2vw, 24px));
-  bottom: calc(env(safe-area-inset-bottom) + clamp(4px, 2vw, 20px) - 5px);
+  /* Its letters stand 18px above the bottom of the button. */
+  bottom: calc(env(safe-area-inset-bottom) + var(--bottom) - 18px);
   min-width: 56px;
   min-height: 48px;
   padding: 0 14px;
