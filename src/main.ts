@@ -5,6 +5,7 @@ import { createCursor } from './cursor';
 import { grain } from './grain';
 import { createHint } from './hint';
 import { createInput } from './input';
+import { setLettering } from './lettering';
 import { paceLoop, readPath, type PathEntry } from './path/geometry';
 import entries from './path/name-path.json';
 import { createPen, createTrail } from './pen';
@@ -14,6 +15,7 @@ import { momentAt, totalSeconds } from './timeline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const nameplate = document.querySelector<HTMLElement>('#nameplate')!;
+setLettering(document.documentElement);
 const placeHint = createHint(document.querySelector<HTMLElement>('#hint')!);
 const skip = document.querySelector<HTMLButtonElement>('#skip')!;
 const context = canvas.getContext('2d')!;

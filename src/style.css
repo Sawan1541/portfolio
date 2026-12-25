@@ -68,7 +68,9 @@ body {
   z-index: 1;
   margin: 0;
   color: rgb(230 224 212 / 0.6);
-  font: 13px/1 system-ui, sans-serif;
+  font: var(--weight) 13px/1 var(--font), system-ui, sans-serif;
+  /* Never let the browser fake a weight the font doesn't have. */
+  font-synthesis: none;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   opacity: 0;
@@ -88,11 +90,7 @@ body {
   height: calc(100svh - env(safe-area-inset-bottom) - 4px);
   padding-top: var(--top);
   color: rgb(230 224 212 / var(--brightness));
-  font-family: var(--font), system-ui, sans-serif;
   font-size: var(--size);
-  font-weight: var(--weight);
-  /* Never let the browser fake a weight the font doesn't have. */
-  font-synthesis: none;
   text-align: center;
   pointer-events: none;
 }
@@ -137,8 +135,8 @@ body {
   outline-offset: -6px;
 }
 
-:root[data-intro='opening'] #hint.ready,
-:root:is([data-intro='opening'], [data-intro='forward'], [data-intro='reverse']) #skip {
+:root.lettered[data-intro='opening'] #hint,
+:root.lettered:is([data-intro='opening'], [data-intro='forward'], [data-intro='reverse']) #skip {
   opacity: 1;
   visibility: visible;
 }

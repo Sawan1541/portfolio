@@ -56,17 +56,17 @@ export const config = {
 
   /** Time the skip button takes to ease to where it is going. */
   skipSeconds: 0.4,
+  /**
+   * The font and weight of both SCROLL and SKIP. To swap them, put the new file and
+   * its license in public/fonts, then update @font-face in style.css, the preload in
+   * index.html, and these. A font on the device, like system-ui, needs only these.
+   */
+  lettering: { font: 'Playpen Sans', weight: 500 },
+
   /** The word under the first circle, and the arrow under that. */
   hint: {
-    /**
-     * Font and weight. To swap them, put the new file and its license in
-     * public/fonts, then update @font-face in style.css, the preload in
-     * index.html, and these. A font on the device, like system-ui, needs only these.
-     */
-    font: 'Playpen Sans',
-    weight: 500,
     /** Font size in px. */
-    size: 14,
+    size: 12,
     /** Strength of the word and arrow. 0 is none, 1 is full. */
     brightness: 0.8,
     /** Space between the circle and the word, in px. */

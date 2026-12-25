@@ -1,7 +1,5 @@
 import { config } from './config';
 
-/** If the font takes longer than this, in ms, the word appears in the system font. */
-const FONT_WAIT = 3500;
 /** On a short screen the gaps close up to these, in px, then the arrow shortens to this. */
 const LEAST = { gap: 6, arrowGap: 4, arrowSize: 8 };
 /** The letters end this far above the bottom of their line, as a share of their size. */
@@ -9,19 +7,10 @@ const BELOW_LETTERS = 0.08;
 
 /** The word under the first circle, and its arrow. CSS fades them as one. */
 export function createHint(hint: HTMLElement) {
-  const { font, weight, size, brightness, gap, arrowGap, arrowSize } = config.hint;
+  const { size, brightness, gap, arrowGap, arrowSize } = config.hint;
   const set = (name: string, value: string | number) => hint.style.setProperty(`--${name}`, `${value}`);
-  set('font', font);
-  set('weight', weight);
   set('size', `${size}px`);
   set('brightness', brightness);
-
-  // The word waits for its font before it first fades in, so it never changes font in
-  // view. If the font can't load in time, the browser settles on the system font.
-  Promise.race([
-    document.fonts.load(`${weight} 1em ${font}`).catch(() => {}),
-    new Promise((done) => setTimeout(done, FONT_WAIT)),
-  ]).then(() => hint.classList.add('ready'));
 
   /** Sit under the circle, whose lower edge is at `circle`, clear of the browser's bottom bar. */
   return function place(circle: number): void {
