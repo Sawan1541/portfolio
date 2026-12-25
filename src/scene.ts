@@ -2,7 +2,7 @@ import { config } from './config';
 import { clamp, easings, lerp, ramp } from './ease';
 import { createInk } from './ink';
 import { dft } from './path/dft';
-import type { PenPoint, Point } from './path/geometry';
+import { longestLift, type PenPoint, type Point } from './path/geometry';
 import type { Trail } from './pen';
 
 const TAU = Math.PI * 2;
@@ -18,8 +18,6 @@ export type Pose = {
   /** Turns the pen has made round the path, and the ink it left behind. */
   turn: number;
   trail: Trail;
-  /** 0 to 1: how visible the copper dot at the pen's tip is. */
-  dot: number;
 };
 
 /** Where the largest circles and the pen are on the screen, in px. */
@@ -58,6 +56,31 @@ export function createScene(path: PenPoint[]) {
       curve[i * 2 + 1] += radius * Math.sin(a);
     }
     curves.push(curve);
+  }
+
+  // How far the pen has travelled after a number of turns, in path units.
+  const travelled = new Float32Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [path[i], path[(i + 1) % n]];
+    travelled[i + 1] = travelled[i] + Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  const travelAt = (turn: number) => {
+    const at = (turn - Math.floor(turn)) * n;
+    const i = Math.floor(at);
+    return Math.floor(turn) * travelled[n] + lerp(travelled[i], travelled[i + 1], at - i);
+  };
+
+  // The underline starts where the last letter ends, and finishes where the pen stops.
+  const nameEnd = longestLift(path).start / n;
+  const lineStart = travelAt(Math.floor(config.pen.turns - nameEnd) + nameEnd);
+  const lineLength = travelAt(config.pen.turns) - lineStart;
+
+  /** How visible the dot is. It depends only on where the pen is along the underline. */
+  function dotAlpha(turn: number): number {
+    const from = Math.min(config.pen.dotFadeFrom, 0.999);
+    const faded = clamp(((travelAt(turn) - lineStart) / lineLength - from) / (1 - from));
+    // It eases in. The pen slowing to a stop eases it out.
+    return 1 - faded * faded;
   }
 
   // One blended curve, reused every frame.
@@ -155,9 +178,10 @@ export function createScene(path: PenPoint[]) {
     });
 
     // The dot stays on the tip of the line, wherever the name is.
-    if (pose.dot > 0) {
+    const strength = dotAlpha(turn);
+    if (strength > 0.002) {
       const shrunk = lineScale / scale;
-      c.globalAlpha = easings.smooth(pose.dot);
+      c.globalAlpha = strength;
       c.fillStyle = color.copper;
       c.beginPath();
       c.arc(lineAt.x + (hub.x - middle.x) * shrunk, lineAt.y + (hub.y - middle.y) * shrunk, pen.dotRadius, 0, TAU);

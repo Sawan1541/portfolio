@@ -2,7 +2,6 @@ import './style.css';
 import { config } from './config';
 import { crossfade } from './crossfade';
 import { createCursor } from './cursor';
-import { clamp } from './ease';
 import { grain } from './grain';
 import { createHint } from './hint';
 import { createInput } from './input';
@@ -53,7 +52,7 @@ let drawn = false;
 
 /** The pen's trip. The reverse retraces the same one the forward play took. */
 let pen = createPen(0);
-const pose: Pose = { build: 1, settle: 1, turn: 0, trail: createTrail(path.length), dot: 0 };
+const pose: Pose = { build: 1, settle: 1, turn: 0, trail: createTrail(path.length) };
 
 const input = createInput(
   (direction) => !reduced.matches && mode === (direction > 0 ? 'opening' : 'page'),
@@ -87,12 +86,12 @@ function skipAhead(): void {
   paintSpace();
   crossfade(space ? [backdrop, canvas] : [canvas]);
   if (mode === 'reverse') {
-    jumpTo(0);
+    poseAt(0);
     spin = 1;
     enter('opening');
   } else {
     markSeen();
-    jumpTo(totalSeconds);
+    poseAt(totalSeconds);
     enter('page');
   }
 }
@@ -105,12 +104,6 @@ function poseAt(time: number): void {
   pose.settle = settle;
   pose.turn = pen.turnAt(time);
   pen.trail(pose.trail, time);
-}
-
-/** Go straight to one end of the timeline, with the dot already as it should be there. */
-function jumpTo(time: number): void {
-  poseAt(time);
-  pose.dot = pen.done(time) ? 0 : 1;
 }
 
 function advance(dt: number): void {
@@ -135,10 +128,6 @@ function advance(dt: number): void {
       enter('opening');
     }
   }
-  // The dot fades out once the pen has reached the end of its path, which can carry
-  // on into the intro page. It fades back in as the pen sets off again.
-  const change = dt / config.pen.dotFade;
-  pose.dot = clamp(pose.dot + (pen.done(shown) ? -change : change));
 }
 
 function paint(): void {
@@ -157,10 +146,10 @@ function frame(now: number): void {
   const following = cursor.step(dt);
   if (!drawn) paint();
   paintSpace();
-  // The intro page is still, so stop drawing once it is reached and the dot is gone,
-  // unless the background is following the cursor.
-  drawn = mode === 'page' && pose.dot === 0;
-  running = !drawn || following;
+  // The intro page is still, so stop drawing once it is reached, unless the
+  // background is following the cursor.
+  drawn = mode === 'page';
+  running = mode !== 'page' || following;
   if (running) requestAnimationFrame(frame);
 }
 
@@ -207,7 +196,7 @@ function markSeen(): void {
 
 // A link to a particular section goes straight there.
 const bypass = reduced.matches || seen() || location.hash.length > 1;
-jumpTo(bypass ? totalSeconds : 0);
+poseAt(bypass ? totalSeconds : 0);
 if (!space) grain(document.querySelector<HTMLElement>('#grain')!);
 measure();
 enter(bypass ? 'page' : 'opening');
@@ -230,6 +219,6 @@ new ResizeObserver(measure).observe(canvas);
 canvas.addEventListener('contextrestored', measure);
 reduced.addEventListener('change', () => {
   if (!reduced.matches || mode === 'page') return;
-  jumpTo(totalSeconds);
+  poseAt(totalSeconds);
   enter('page');
 });
