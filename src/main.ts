@@ -1,11 +1,13 @@
 import './style.css';
 import { config } from './config';
+import { createCursor } from './cursor';
 import { grain } from './grain';
 import { createInput } from './input';
 import { paceLoop, readPath, type PathEntry } from './path/geometry';
 import entries from './path/name-path.json';
 import { createPen, createTrail } from './pen';
-import { createScene, type Layout, type Pose } from './scene';
+import { createScene, type Bodies, type Layout, type Pose } from './scene';
+import { createSpace } from './space';
 import { momentAt, totalSeconds } from './timeline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
@@ -14,7 +16,8 @@ const context = canvas.getContext('2d')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 const path = paceLoop(readPath(entries as PathEntry[], config.samples * 4), config.samples, config.pen);
-const draw = createScene(path);
+const { draw, largest } = createScene(path);
+const space = createSpace(document.querySelector<HTMLCanvasElement>('#space')!, largest, () => paintSpace());
 
 /**
  * opening: the first circle turns slowly, waiting
@@ -34,6 +37,11 @@ let spin = 1;
 let layout: Layout;
 let before = 0;
 let running = false;
+/** The moment on the timeline being shown, and where that puts the circles. */
+let shown = 0;
+let bodies: Bodies;
+/** The intro page is still, so its drawing is done once and kept. */
+let drawn = false;
 
 /** The pen's trip. The reverse retraces the same one the forward play took. */
 let pen = createPen(0);
@@ -48,8 +56,14 @@ const input = createInput(
   },
 );
 
+const cursor = createCursor(
+  () => space !== null && mode === 'page' && !reduced.matches,
+  () => wake(),
+);
+
 function enter(next: Mode): void {
   mode = next;
+  drawn = false;
   clock = 0;
   document.documentElement.dataset.intro = next;
   if (next === 'opening') input.listen();
@@ -60,6 +74,7 @@ function enter(next: Mode): void {
 
 /** Set the pose to a moment on the timeline. Both directions use only this. */
 function poseAt(time: number): void {
+  shown = time;
   const { build, settle } = momentAt(time);
   pose.build = build;
   pose.settle = settle;
@@ -91,14 +106,26 @@ function advance(dt: number): void {
   }
 }
 
+function paint(): void {
+  bodies = draw(context, layout, pose);
+}
+
+function paintSpace(): void {
+  space?.draw(layout.width, layout.height, bodies, pen, shown, cursor.at);
+}
+
 function frame(now: number): void {
   // A long gap means the tab was hidden: carry on from there, don't leap ahead.
   const dt = Math.min(Math.max(now - before, 0), 250) / 1000;
   before = now;
   advance(dt);
-  draw(context, layout, pose);
-  // The intro page is still, so stop drawing once it is reached.
-  running = mode !== 'page';
+  const following = cursor.step(dt);
+  if (!drawn) paint();
+  paintSpace();
+  // The intro page is still, so stop drawing once it is reached, unless the
+  // background is following the cursor.
+  drawn = mode === 'page';
+  running = mode !== 'page' || following;
   if (running) requestAnimationFrame(frame);
 }
 
@@ -121,7 +148,9 @@ function measure(): void {
   canvas.height = Math.round(height * ratio);
   context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
   // Resizing clears the canvas, so redraw before the browser paints.
-  draw(context, layout, pose);
+  space?.resize(width, height);
+  paint();
+  paintSpace();
 }
 
 const SEEN = 'intro-seen';
@@ -142,7 +171,7 @@ function markSeen(): void {
 // A link to a particular section goes straight there.
 const bypass = reduced.matches || seen() || location.hash.length > 1;
 poseAt(bypass ? totalSeconds : 0);
-grain(document.querySelector<HTMLElement>('#grain')!);
+if (!space) grain(document.querySelector<HTMLElement>('#grain')!);
 measure();
 enter(bypass ? 'page' : 'opening');
 

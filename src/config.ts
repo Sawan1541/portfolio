@@ -147,6 +147,58 @@ export const config = {
     spread: 32,
   },
 
+  /**
+   * The background: fine graphite grain that never moves by itself. It shows space
+   * bending round the circles, and ripples spreading out as they turn.
+   */
+  space: {
+    /** The tone the grain varies around. */
+    background: '#1d1e20',
+    /** Width of a speck in px. */
+    grainSize: 2.6,
+    /** How far a typical speck is from the background. 1 is black to white. */
+    contrast: 0.017,
+    /** The same for the very soft, larger patches. They make the bending readable. */
+    softContrast: 0.007,
+    /** How much warmer or cooler specks get, as a share of their contrast. */
+    warmth: 0.25,
+    /** Share of specks with a hint of copper. */
+    copper: 0.0007,
+
+    /**
+     * Bending strength: how far a circle's pull reaches, in its own radii. The
+     * grain forms its longest arcs just inside this distance.
+     */
+    bending: 1.25,
+    /** Softens each centre. Lower squeezes the middle more. Higher smears it. */
+    softness: 0.45,
+    /** How many of the largest circles bend space. */
+    bodies: 5,
+    /** The pen tip's own small pull, as a share of the shorter screen side. */
+    penBending: 0.04,
+
+    /**
+     * Ripple strength: how far the grain is pushed, as a share of the shorter
+     * screen side. Too high and the grain folds over itself.
+     */
+    rippleStrength: 0.02,
+    /** The one last ripple, when the name completes. */
+    lastRipple: 0.058,
+    /** Ripple speed. At 1, a ripple goes from the centre to a corner in a second. */
+    rippleSpeed: 0.65,
+
+    /** Bend round the cursor on the intro page. 0 is off. Keep it below 1. */
+    cursorStrength: 0.45,
+    /** Its size in px, and how long it takes to catch up with the cursor. */
+    cursorRadius: 110,
+    cursorFollow: 0.14,
+
+    /** Caps on this layer's resolution, to keep it smooth. Touch screens get less. */
+    maxPixelRatio: 2,
+    touchPixelRatio: 1.5,
+  },
+
+  /** The plain grain shown if the browser has no WebGL. */
   grain: { size: 192, alpha: 0.055 },
   /** Cap on canvas resolution, to keep phones smooth. */
   maxPixelRatio: 2,

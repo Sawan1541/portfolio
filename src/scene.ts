@@ -20,6 +20,9 @@ export type Pose = {
   trail: Trail;
 };
 
+/** Where the largest circles and the pen are on the screen, in px. */
+export type Bodies = { circles: { x: number; y: number; r: number }[]; pen: Point };
+
 const mix = (a: Point, b: Point, t: number): Point => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
 function bounds(points: Point[]): Box {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -58,7 +61,10 @@ export function createScene(path: PenPoint[]) {
   // One blended curve, reused every frame.
   const curve = new Float32Array(n * 2);
 
-  return function draw(c: CanvasRenderingContext2D, layout: Layout, pose: Pose): void {
+  const largest = circles.slice(0, config.space.bodies);
+
+  function draw(c: CanvasRenderingContext2D, layout: Layout, pose: Pose): Bodies {
+    const bodies: Bodies = { circles: largest.map(() => ({ x: 0, y: 0, r: 0 })), pen: { x: 0, y: 0 } };
     const { color, chain, ink, opening, pen, orbits } = config;
     const { build, settle: ending, turn, trail } = pose;
     const { width: W, height: H, header } = layout;
@@ -110,6 +116,7 @@ export function createScene(path: PenPoint[]) {
       const target = side * orbits.radii[orbits.radii.length - 1 - (j % orbits.radii.length)];
       const at = spreads ? mix(hub, middle, ending) : hub;
       const size = spreads ? lerp(r, target, ending) : r;
+      if (j < largest.length) bodies.circles[j] = { ...at, r };
       // Tiny circles crowd around the pen, so they are drawn fainter.
       const chainAlpha = chain.circleAlpha * visible * w * Math.min(1, r / chain.fullCircleRadius);
       const alpha = spreads
@@ -151,5 +158,9 @@ export function createScene(path: PenPoint[]) {
     c.beginPath();
     c.arc(point.x, point.y, pen.dotRadius, 0, TAU);
     c.fill();
-  };
+    bodies.pen = point;
+    return bodies;
+  }
+
+  return { draw, largest };
 }

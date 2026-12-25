@@ -41,6 +41,7 @@ body {
 }
 
 /* As tall as the largest viewport, so a phone's address bar sliding away shifts nothing. */
+#space,
 #stage,
 #grain {
   position: fixed;

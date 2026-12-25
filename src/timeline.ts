@@ -6,7 +6,7 @@ const { slowStart, fasterMiddle, slowEnd, slowCircles, details, hold } = config.
 export const totalSeconds = slowStart + fasterMiddle + slowEnd;
 
 /** When the name is complete, and when it starts to move to its place. */
-const complete = slowStart + fasterMiddle + slowEnd * details;
+export const complete = slowStart + fasterMiddle + slowEnd * details;
 const leave = complete + slowEnd * hold;
 
 /** Share of the slow start in which the first circle gathers pace. */
