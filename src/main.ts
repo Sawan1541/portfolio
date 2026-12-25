@@ -6,7 +6,7 @@ import { paceLoop, readPath, type PathEntry } from './path/geometry';
 import entries from './path/name-path.json';
 import { createPen, createTrail } from './pen';
 import { createScene, type Layout, type Pose } from './scene';
-import { phasesAt, totalSeconds } from './timeline';
+import { momentAt, totalSeconds } from './timeline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const nameplate = document.querySelector<HTMLElement>('#nameplate')!;
@@ -57,9 +57,9 @@ function enter(next: Mode): void {
 
 /** Set the pose to a moment on the timeline. Both directions use only this. */
 function poseAt(time: number): void {
-  const phases = phasesAt(time);
-  pose.build = phases.build;
-  pose.settle = phases.settle;
+  const { build, settle } = momentAt(time);
+  pose.build = build;
+  pose.settle = settle;
   pose.turn = pen.turnAt(time);
   pen.trail(pose.trail, time);
 }

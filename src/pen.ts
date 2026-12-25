@@ -25,8 +25,8 @@ export type Pen = ReturnType<typeof createPen>;
 export function createPen(start: number) {
   const { speedUp, slowDown, turns } = config.pen;
   const dt = totalSeconds / STEPS;
-  const gain = (t: number) => easings.soft(clamp(t / speedUp));
-  const rest = (t: number) => easings.soft(clamp((totalSeconds - t) / slowDown));
+  const gain = (t: number) => easings.soft(clamp(t / (speedUp * totalSeconds)));
+  const rest = (t: number) => easings.soft(clamp((totalSeconds - t) / (slowDown * totalSeconds)));
   const idle = (t: number) => IDLE * (1 - gain(t));
   const drive = (t: number) => gain(t) * rest(t);
 

@@ -6,28 +6,35 @@ export const config = {
   },
 
   /**
-   * The animation, in order. Lengths are in seconds and simply add up, so the
-   * total running time is their sum (5.5 s here). `ease` shapes each phase:
-   *   linear: constant rate
-   *   soft:   gentle start and stop
-   *   smooth: very gentle start and stop, for big moves
+   * The pacing, in three parts. The lengths are in seconds and add up to the
+   * total running time (6 s here). The pace is one smooth curve across all
+   * three, so changing a length never puts a jump where two parts meet.
    */
-  phases: [
-    // The first circle gathers speed.
-    { name: 'opening', seconds: 0.46, ease: 'linear' },
-    // The other circles join and the line becomes the name.
-    { name: 'build', seconds: 3.3, ease: 'linear' },
-    // The finished name rests.
-    { name: 'hold', seconds: 0.36, ease: 'linear' },
-    // The name moves to its place while the circles open into orbits.
-    { name: 'settle', seconds: 1.38, ease: 'smooth' },
-  ],
+  pacing: {
+    /** The first circles arrive one at a time, at an even, unhurried pace. */
+    slowStart: 2.2,
+    /** The rest join, quicker and quicker. */
+    fasterMiddle: 2.3,
+    /** The last details settle, the name rests, then it moves to its place. */
+    slowEnd: 1.5,
+
+    /**
+     * How many circles get the slow start. The first is already there when the
+     * page opens, so 3 means two more arrive. Fewer circles get longer each.
+     */
+    slowCircles: 3,
+
+    /** How the slow end is divided, as shares of it. The rest is the move. */
+    details: 0.2,
+    hold: 0.1,
+  },
 
   /**
    * Scrolling up at the top plays the same timeline backwards, frame for frame.
-   * This is how long that takes. At the forward length, it is an exact mirror.
+   * This is how long that takes. Keep it equal to the three parts of `pacing`
+   * added together to make it an exact mirror in time as well.
    */
-  reverseSeconds: 5.5,
+  reverseSeconds: 6,
 
   input: {
     /** Distance, in px, that counts as a scroll or swipe. */
@@ -64,11 +71,12 @@ export const config = {
      */
     turns: 1.98,
     /**
-     * How long the pen takes to reach full speed, and to come to rest. The slow
-     * rest makes it sweep through the early shapes and take care over the name.
+     * How long the pen takes to reach full speed, and to come to rest, as shares
+     * of the total time. The slow start keeps the first circles easy to follow.
+     * The slower rest lets the pen take care over the name.
      */
-    speedUp: 1.1,
-    slowDown: 6.42,
+    speedUp: 0.5,
+    slowDown: 0.92,
     /**
      * How much the pen slows in curves, as a hand does. 0 is a constant speed.
      * At 1, a letter-sized curve takes twice as long as a straight.
