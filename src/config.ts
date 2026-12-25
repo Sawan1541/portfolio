@@ -7,27 +7,27 @@ export const config = {
 
   /**
    * The animation, in order. Lengths are in seconds and simply add up, so the
-   * total running time is their sum (6 s here). `ease` shapes each phase:
+   * total running time is their sum (4.5 s here). `ease` shapes each phase:
    *   linear: constant rate
    *   soft:   gentle start and stop
    *   smooth: very gentle start and stop, for big moves
    */
   phases: [
     // The first circle gathers speed.
-    { name: 'opening', seconds: 0.5, ease: 'linear' },
+    { name: 'opening', seconds: 0.375, ease: 'linear' },
     // The other circles join and the line becomes the name.
-    { name: 'build', seconds: 3.6, ease: 'linear' },
+    { name: 'build', seconds: 2.7, ease: 'linear' },
     // The finished name rests.
-    { name: 'hold', seconds: 0.4, ease: 'linear' },
+    { name: 'hold', seconds: 0.3, ease: 'linear' },
     // The name moves to its place while the circles open into orbits.
-    { name: 'settle', seconds: 1.5, ease: 'smooth' },
+    { name: 'settle', seconds: 1.125, ease: 'smooth' },
   ],
 
   /**
    * Scrolling up at the top plays the same timeline backwards, frame for frame.
    * This is how long that takes. At the forward length, it is an exact mirror.
    */
-  reverseSeconds: 6,
+  reverseSeconds: 4.5,
 
   input: {
     /** Distance, in px, that counts as a scroll or swipe. */
@@ -67,8 +67,8 @@ export const config = {
      * How long the pen takes to reach full speed, and to come to rest. The slow
      * rest makes it sweep through the early shapes and take care over the name.
      */
-    speedUp: 1.2,
-    slowDown: 7,
+    speedUp: 0.9,
+    slowDown: 5.25,
     /**
      * How much the pen slows in curves, as a hand does. 0 is a constant speed.
      * At 1, a letter-sized curve takes twice as long as a straight.
@@ -97,7 +97,7 @@ export const config = {
     settledWidth: 0.72,
 
     /** Time for fresh copper ink to cool to bone. */
-    coolSeconds: 0.75,
+    coolSeconds: 0.56,
 
     /** Extra width, in px, where the pen turns sharply. */
     poolWidth: 0.55,
@@ -105,7 +105,7 @@ export const config = {
     poolFrom: 35,
     poolFull: 130,
     /** Time a pool takes to spread after the pen has passed. */
-    poolSeconds: 0.35,
+    poolSeconds: 0.26,
 
     /** Trail length at the opening, in turns. It grows to one full turn. */
     openingTrail: 0.42,
