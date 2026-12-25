@@ -164,7 +164,8 @@ function measure(): void {
   const { x, y, width: w, height: h } = nameplate.getBoundingClientRect();
   layout = { width, height, header: { x, y, w, h } };
 
-  hint.style.top = `${height / 2 + Math.min(width, height) * config.opening.radius + config.hintGap}px`;
+  hint.style.setProperty('--circle', `${height / 2 + Math.min(width, height) * config.opening.radius}px`);
+  hint.style.setProperty('--gap', `${config.hintGap}px`);
 
   const ratio = Math.min(devicePixelRatio, config.maxPixelRatio);
   canvas.width = Math.round(width * ratio);

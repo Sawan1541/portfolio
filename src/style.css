@@ -62,23 +62,30 @@ body {
   color: rgb(230 224 212 / 0.6);
   font: 13px/1 system-ui, sans-serif;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s, visibility 0.3s;
 }
 
-/* Its top is set to sit just under the first circle. */
+/*
+ * Just under the first circle, whose lower edge is --circle. On a short screen it
+ * moves up to stay clear of the browser's bottom bar, but never onto the circle.
+ */
 #hint {
+  --lowest: calc(100svh - env(safe-area-inset-bottom) - 17px);
+  top: max(var(--circle) + 6px, min(var(--circle) + var(--gap), var(--lowest)));
   left: 0;
   width: 100%;
   text-align: center;
+  text-shadow: 0 0 7px currentColor;
   pointer-events: none;
 }
 
 /* The padding makes it easy to tap. */
 #skip {
   right: calc(env(safe-area-inset-right) + clamp(4px, 2vw, 24px));
-  bottom: calc(env(safe-area-inset-bottom) + clamp(4px, 2vw, 20px));
+  bottom: calc(env(safe-area-inset-bottom) + clamp(4px, 2vw, 20px) - 5px);
   min-width: 56px;
   min-height: 48px;
   padding: 0 14px;

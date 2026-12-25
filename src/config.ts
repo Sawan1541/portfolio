@@ -57,7 +57,7 @@ export const config = {
   /** Time the skip button takes to ease to where it is going. */
   skipSeconds: 0.4,
   /** Space between the first circle and the word under it, in px. */
-  hintGap: 18,
+  hintGap: 23,
 
   /** Points sampled along the name, and how many circles redraw it. */
   samples: 2048,
