@@ -123,7 +123,7 @@ export const config = {
     /** Speed of lifted moves compared with writing. */
     liftedSpeed: 1.7,
     dotRadius: 2.6,
-    /** Seconds the copper dot takes to fade where the name ends, and back in on a reverse. */
+    /** Seconds the copper dot takes to fade once the pen is done, and back in on a reverse. */
     dotFade: 0.4,
   },
 

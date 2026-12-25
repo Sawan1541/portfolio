@@ -54,6 +54,8 @@ export function createPen(start: number) {
 
   return {
     turnAt,
+    /** Whether the pen has reached the end of its path. */
+    done: (time: number) => turnAt(time) > turns - 1e-9,
     /** Fill in the trail behind the pen. */
     trail(out: Trail, time: number): void {
       const at = turnAt(time);
