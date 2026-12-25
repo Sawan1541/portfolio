@@ -6,7 +6,7 @@ export const config = {
   },
 
   /**
-   * The pacing, in three parts. The lengths are in seconds and add up to the
+   * The pacing of the first play, in three parts. The lengths are in seconds and add up to the
    * total running time (7.5 s here). The pace is one smooth curve across all
    * three, so changing a length never puts a jump where two parts meet.
    */
@@ -30,11 +30,10 @@ export const config = {
   },
 
   /**
-   * Scrolling up at the top plays the same timeline backwards, frame for frame.
-   * This is how long that takes. Keep it equal to the three parts of `pacing`
-   * added together to make it an exact mirror in time as well.
+   * The first play takes the full time set by `pacing`. Every play after it, in
+   * either direction, is the same animation run at an even rate to last this long.
    */
-  reverseSeconds: 7.5,
+  replaySeconds: 5.5,
 
   input: {
     /** Distance, in px, that counts as a scroll or swipe. */

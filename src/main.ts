@@ -27,6 +27,8 @@ type Mode = 'opening' | 'forward' | 'reverse' | 'page';
 let mode: Mode = 'page';
 /** Seconds since the timeline was set going, either way. */
 let clock = 0;
+/** How fast the timeline runs: 1 for the first play, quicker for every later one. */
+let rate = 1;
 /** The opening circle's pace: 1 is forwards, -1 backwards. */
 let spin = 1;
 let layout: Layout;
@@ -41,6 +43,7 @@ const input = createInput(
   (direction) => !reduced.matches && mode === (direction > 0 ? 'opening' : 'page'),
   (direction) => {
     if (direction > 0) markSeen();
+    else rate = totalSeconds / config.replaySeconds;
     enter(direction > 0 ? 'forward' : 'reverse');
   },
 );
@@ -75,12 +78,13 @@ function advance(dt: number): void {
     pen = createPen(turn);
     poseAt(0);
   } else if (mode === 'forward') {
-    poseAt(Math.min(clock, totalSeconds));
-    if (clock >= totalSeconds) enter('page');
+    const time = clock * rate;
+    poseAt(Math.min(time, totalSeconds));
+    if (time >= totalSeconds) enter('page');
   } else if (mode === 'reverse') {
-    const left = 1 - clock / config.reverseSeconds;
-    poseAt(Math.max(left, 0) * totalSeconds);
-    if (left <= 0) {
+    const time = totalSeconds - clock * rate;
+    poseAt(Math.max(time, 0));
+    if (time <= 0) {
       spin = -1;
       enter('opening');
     }
