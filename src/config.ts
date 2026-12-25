@@ -7,16 +7,16 @@ export const config = {
 
   /**
    * The pacing, in three parts. The lengths are in seconds and add up to the
-   * total running time (6 s here). The pace is one smooth curve across all
+   * total running time (7.5 s here). The pace is one smooth curve across all
    * three, so changing a length never puts a jump where two parts meet.
    */
   pacing: {
     /** The first circles arrive one at a time, at an even, unhurried pace. */
     slowStart: 2.2,
     /** The rest join, quicker and quicker. */
-    fasterMiddle: 2.3,
+    fasterMiddle: 3.3,
     /** The last details settle, the name rests, then it moves to its place. */
-    slowEnd: 1.5,
+    slowEnd: 2,
 
     /**
      * How many circles get the slow start. The first is already there when the
@@ -34,7 +34,7 @@ export const config = {
    * This is how long that takes. Keep it equal to the three parts of `pacing`
    * added together to make it an exact mirror in time as well.
    */
-  reverseSeconds: 6,
+  reverseSeconds: 7.5,
 
   input: {
     /** Distance, in px, that counts as a scroll or swipe. */
@@ -75,7 +75,7 @@ export const config = {
      * of the total time. The slow start keeps the first circles easy to follow.
      * The slower rest lets the pen take care over the name.
      */
-    speedUp: 0.5,
+    speedUp: 0.4,
     slowDown: 0.92,
     /**
      * How much the pen slows in curves, as a hand does. 0 is a constant speed.
@@ -105,7 +105,7 @@ export const config = {
     settledWidth: 0.72,
 
     /** Time for fresh copper ink to cool to bone. */
-    coolSeconds: 0.68,
+    coolSeconds: 0.85,
 
     /** Extra width, in px, where the pen turns sharply. */
     poolWidth: 0.55,
@@ -113,7 +113,7 @@ export const config = {
     poolFrom: 35,
     poolFull: 130,
     /** Time a pool takes to spread after the pen has passed. */
-    poolSeconds: 0.32,
+    poolSeconds: 0.4,
 
     /** Trail length at the opening, in turns. It grows to one full turn. */
     openingTrail: 0.42,
