@@ -1,5 +1,6 @@
 import './style.css';
 import { config } from './config';
+import { crossfade } from './crossfade';
 import { createCursor } from './cursor';
 import { grain } from './grain';
 import { createInput } from './input';
@@ -12,12 +13,15 @@ import { momentAt, totalSeconds } from './timeline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const nameplate = document.querySelector<HTMLElement>('#nameplate')!;
+const hint = document.querySelector<HTMLElement>('#hint')!;
+const skip = document.querySelector<HTMLButtonElement>('#skip')!;
 const context = canvas.getContext('2d')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 const path = paceLoop(readPath(entries as PathEntry[], config.samples * 4), config.samples, config.pen);
 const { draw, largest } = createScene(path);
-const space = createSpace(document.querySelector<HTMLCanvasElement>('#space')!, largest, () => paintSpace());
+const backdrop = document.querySelector<HTMLCanvasElement>('#space')!;
+const space = createSpace(backdrop, largest, () => paintSpace());
 
 /**
  * opening: the first circle turns slowly, waiting
@@ -70,6 +74,23 @@ function enter(next: Mode): void {
   else if (next === 'page') input.release();
   else input.ignore();
   wake();
+}
+
+/** Ease straight to where the animation is heading, or past the opening frame. */
+function skipAhead(): void {
+  if (mode === 'page') return;
+  // The background can only be copied right after it is drawn.
+  paintSpace();
+  crossfade(space ? [backdrop, canvas] : [canvas]);
+  if (mode === 'reverse') {
+    poseAt(0);
+    spin = 1;
+    enter('opening');
+  } else {
+    markSeen();
+    poseAt(totalSeconds);
+    enter('page');
+  }
 }
 
 /** Set the pose to a moment on the timeline. Both directions use only this. */
@@ -143,6 +164,8 @@ function measure(): void {
   const { x, y, width: w, height: h } = nameplate.getBoundingClientRect();
   layout = { width, height, header: { x, y, w, h } };
 
+  hint.style.top = `${height / 2 + Math.min(width, height) * config.opening.radius + config.hintGap}px`;
+
   const ratio = Math.min(devicePixelRatio, config.maxPixelRatio);
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
@@ -174,6 +197,18 @@ poseAt(bypass ? totalSeconds : 0);
 if (!space) grain(document.querySelector<HTMLElement>('#grain')!);
 measure();
 enter(bypass ? 'page' : 'opening');
+
+skip.addEventListener('click', (e) => {
+  // The second half of a double click would skip again.
+  if (e.detail > 1) return;
+  skipAhead();
+  // Keyboard users keep their place while the button is still there.
+  if (e.detail > 0 || mode === 'page') skip.blur();
+});
+// Holding Enter down would press it over and over.
+skip.addEventListener('keydown', (e) => {
+  if (e.repeat && e.key === 'Enter') e.preventDefault();
+});
 
 new ResizeObserver(measure).observe(canvas);
 reduced.addEventListener('change', () => {

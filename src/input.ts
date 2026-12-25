@@ -1,77 +1,60 @@
 import { config } from './config';
-
-/** 1 scrolls down the page, -1 scrolls up. */
-export type Direction = 1 | -1;
+import { createMomentum, type Direction } from './momentum';
 
 const DOWN_KEYS = new Set([' ', 'Enter', 'ArrowDown', 'PageDown']);
 const UP_KEYS = new Set(['ArrowUp', 'PageUp']);
 const OTHER_KEYS = new Set(['Home', 'End']);
+const PRESS_KEYS = new Set([' ', 'Enter']);
 const CONTROLS = 'a, button, input, select, textarea, [contenteditable]';
+const PRESSED = 'a, button';
+
+const within = (e: Event, selector: string) => e.target instanceof Element && e.target.closest(selector) !== null;
 
 /**
- * busy:    the animation is running: the page is held and input is ignored
+ * busy:    the animation is running: the page is held and input is discarded
  * resting: the opening frame: the page is held, but a new scroll counts
- * closing: held until leftover momentum has died down
  * open:    the page scrolls as usual, and a new scroll counts at the very top
  */
-type State = 'busy' | 'resting' | 'closing' | 'open';
+type State = 'busy' | 'resting' | 'open';
 
 /**
  * Holds the page still while the intro needs it, and reports deliberate scrolls.
- * A scroll only counts if it starts after a pause, with the page already at rest
- * at the top. Momentum, or a scroll that began elsewhere, never does.
+ * Input during the animation is only watched, so that whatever is left of it
+ * afterwards can be recognised. It never adds to a wait.
  */
 export function createInput(wants: (direction: Direction) => boolean, onScroll: (direction: Direction) => void) {
-  const { quietSeconds, longestWait, separateSeconds, travelNeeded } = config.input;
+  const { longestWait, separateSeconds, travelNeeded } = config.input;
   const root = document.documentElement;
+  const wheel = createMomentum();
   let state: State = 'open';
+  /** When the state last changed. */
+  let since = -Infinity;
 
-  /** When input last arrived, and when the page last moved. */
-  let lastInput = -Infinity;
+  /**
+   * When the page itself last moved, and whether the wheel is still on the scroll
+   * that moved it. Arriving at the top that way does not play the intro.
+   */
   let lastMoved = -Infinity;
-  /** Whether the current wheel or touch gesture may still count, and its travel. */
-  let live = false;
-  let travel = 0;
+  let lastWheel = -Infinity;
+  let scrolling = false;
 
-  let touching = false;
+  /** Whether the current touch may still count, and whether it must not move the page. */
+  let touchLive = false;
+  let touchHeld = false;
   let touchStart = { x: 0, y: 0 };
-  let timer = 0;
-  let deadline = 0;
-  /** Recent strength of the wheel, which only fades. A rise means a new push. */
-  let level = 0;
+  /** A key pressed while the page was held. Its repeats must not move the page. */
+  let heldKey = '';
 
-  const separate = () => performance.now() - lastInput >= separateSeconds * 1000;
+  const settled = () => performance.now() - lastMoved >= separateSeconds * 1000;
   const listening = () => state === 'resting' || (state === 'open' && scrollY <= 0);
-  /** Could a gesture starting now be a new, deliberate one? */
-  const fresh = () => listening() && separate() && performance.now() - lastMoved >= separateSeconds * 1000;
-
-  function open(): void {
-    state = 'open';
-    clearTimeout(timer);
-    root.classList.remove('locked');
-  }
-
-  function waitForQuiet(): void {
-    clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      // A finger still on the screen would drag the page, so wait for it.
-      if (!touching) open();
-    }, quietSeconds * 1000);
-  }
-
-  /** Report the current gesture, once, when it has gone far enough. */
-  function report(): void {
-    if (!live || Math.abs(travel) < travelNeeded) return;
-    live = false;
-    const direction = travel > 0 ? 1 : -1;
-    if (wants(direction)) onScroll(direction);
-  }
 
   addEventListener(
     'scroll',
     () => {
+      if (state !== 'open') return;
       lastMoved = performance.now();
-      live = false;
+      scrolling = true;
+      touchLive = false;
     },
     { passive: true },
   );
@@ -81,24 +64,24 @@ export function createInput(wants: (direction: Direction) => boolean, onScroll: 
     (e) => {
       // Ctrl + wheel is zoom, including a trackpad pinch.
       if (e.ctrlKey) return;
-      const unit = e.deltaMode ? 40 : 1;
-      const strength = Math.max(Math.abs(e.deltaY), Math.abs(e.deltaX)) * unit;
-      if (separate()) {
-        live = fresh();
-        travel = 0;
-      }
-      lastInput = performance.now();
+      const delta = e.deltaY * (e.deltaMode ? 40 : 1);
+      const vertical = delta !== 0 && Math.abs(e.deltaY) > Math.abs(e.deltaX);
+      const now = e.timeStamp;
+      if (scrolling && settled() && now - lastWheel >= separateSeconds * 1000) scrolling = false;
+      lastWheel = now;
+      if (vertical) wheel.add(e, delta, wants(delta > 0 ? 1 : -1));
 
-      if (state === 'closing') {
-        const pushed = strength > level * 1.3 + 12;
-        if (pushed || lastInput > deadline) return open();
-        waitForQuiet();
+      // Input from before the end can still be on its way just after it.
+      if (state === 'busy' || now < since) {
+        wheel.spend();
+        return e.preventDefault();
       }
-      level = Math.max(strength, level * 0.92);
+      if (state === 'open' && scrolling) return;
 
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) travel += e.deltaY * unit;
-      if (state !== 'open' || (live && travel < 0 && wants(-1))) e.preventDefault();
-      report();
+      const counts = vertical && !wheel.spent && wheel.way * delta > 0 && listening() && wants(wheel.way);
+      const leftover = wheel.spent && now - since < longestWait * 1000;
+      if (state !== 'open' || leftover || counts) e.preventDefault();
+      if (counts && wheel.travel >= travelNeeded) onScroll(wheel.way);
     },
     { passive: false },
   );
@@ -106,9 +89,9 @@ export function createInput(wants: (direction: Direction) => boolean, onScroll: 
   addEventListener(
     'touchstart',
     (e) => {
-      touching = true;
-      live = e.touches.length === 1 && fresh();
-      travel = 0;
+      // A touch that began while the page was held never moves it.
+      if (e.touches.length === 1) touchHeld = state !== 'open';
+      touchLive = e.touches.length === 1 && listening() && settled() && !within(e, CONTROLS);
       touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     },
     { passive: true },
@@ -118,42 +101,49 @@ export function createInput(wants: (direction: Direction) => boolean, onScroll: 
     (e) => {
       // Two fingers zoom.
       if (e.touches.length > 1) return;
-      lastInput = performance.now();
       const { clientX, clientY } = e.touches[0];
       const [x, y] = [touchStart.x - clientX, touchStart.y - clientY];
-      travel = Math.abs(y) > Math.abs(x) ? y : 0;
+      const travel = Math.abs(y) > Math.abs(x) ? y : 0;
+      const direction = travel > 0 ? 1 : -1;
+      const counts = touchLive && travel !== 0 && wants(direction);
       // At the top, this also stops a phone pulling to refresh.
-      const taken = state !== 'open' || (live && travel < 0 && wants(-1));
-      if (taken && e.cancelable) e.preventDefault();
-      report();
+      if ((state !== 'open' || touchHeld || counts) && e.cancelable) e.preventDefault();
+      if (!counts || Math.abs(travel) < travelNeeded) return;
+      touchLive = false;
+      touchHeld = true;
+      onScroll(direction);
     },
     { passive: false },
   );
   for (const type of ['touchend', 'touchcancel'] as const) {
-    addEventListener(type, (e) => {
-      touching = e.touches.length > 0;
-      live = false;
-      if (state === 'closing' && !touching) waitForQuiet();
-    });
+    addEventListener(type, () => (touchLive = false));
   }
 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     const direction = DOWN_KEYS.has(e.key) ? 1 : UP_KEYS.has(e.key) ? -1 : 0;
     if (!direction && !OTHER_KEYS.has(e.key)) return;
-    // Leave keys alone while they are being used on a control.
-    if ((e.target as Element).closest?.(CONTROLS)) return;
-    const counts = direction !== 0 && !e.repeat && fresh() && wants(direction);
-    lastInput = performance.now();
-    if (state !== 'open' || counts) e.preventDefault();
-    if (state === 'closing') waitForQuiet();
+    // Leave keys alone while they are being used on a control. A button only
+    // uses the keys that press it, so the others still scroll.
+    if (within(e, CONTROLS) && (PRESS_KEYS.has(e.key) || !within(e, PRESSED))) return;
+    if (!e.repeat) heldKey = state === 'open' ? '' : e.key;
+    const counts = direction !== 0 && !e.repeat && listening() && settled() && wants(direction);
+    if (counts) heldKey = e.key;
+    if (state !== 'open' || counts || (e.repeat && e.key === heldKey)) e.preventDefault();
     if (counts) onScroll(direction);
   });
 
-  function hold(next: 'busy' | 'resting'): void {
-    clearTimeout(timer);
+  function change(next: State): void {
     state = next;
-    live = false;
+    since = performance.now();
+    // Anything under way now belongs to what came before.
+    wheel.spend();
+    scrolling = false;
+    touchLive = false;
+  }
+
+  function hold(next: 'busy' | 'resting'): void {
+    change(next);
     // Where scrollbars take up room, keep that room so nothing shifts sideways.
     if (innerWidth > root.clientWidth) root.style.scrollbarGutter = 'stable';
     root.classList.add('locked');
@@ -161,16 +151,16 @@ export function createInput(wants: (direction: Direction) => boolean, onScroll: 
   }
 
   return {
-    /** Hold the page and ignore input. */
+    /** Hold the page and discard input. */
     ignore: () => hold('busy'),
     /** Hold the page and wait for a new scroll. */
     listen: () => hold('resting'),
-    /** Let the page scroll again, once leftover momentum has died down. */
+    /** Let the page scroll again. Leftover momentum is still kept from moving it. */
     release(): void {
-      if (state === 'open' || state === 'closing') return;
-      state = 'closing';
-      deadline = performance.now() + longestWait * 1000;
-      waitForQuiet();
+      if (state === 'open') return;
+      change('open');
+      lastMoved = -Infinity;
+      root.classList.remove('locked');
     },
   };
 }

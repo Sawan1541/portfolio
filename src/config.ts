@@ -39,15 +39,25 @@ export const config = {
     /** Distance, in px, that counts as a scroll or swipe. */
     travelNeeded: 8,
     /**
-     * A scroll only starts the animation, either way, after a pause this long.
-     * Raise it if momentum ever sets it off. Lower it if it feels unresponsive.
+     * What tells a new push from fading momentum in the same direction: it gets
+     * this many times stronger, plus this many px per ms. Raise these if momentum
+     * ever sets the animation off. Turning round always counts at once.
      */
-    separateSeconds: 0.4,
-    /** After the end, scrolling unlocks once the wheel is quiet for this long. */
-    quietSeconds: 0.16,
-    /** Leftover momentum never keeps the page locked for longer than this. */
+    rise: 1.5,
+    riseBy: 0.12,
+    /** A gap this long also ends the momentum. A mouse wheel has none, so less will do. */
+    pauseSeconds: 0.4,
+    notchPauseSeconds: 0.2,
+    /** Leftover momentum is kept from moving the page for at most this long. */
     longestWait: 1.8,
+    /** Scrolling up to the top only plays the intro after a pause this long. */
+    separateSeconds: 0.4,
   },
+
+  /** Time the skip button takes to ease to where it is going. */
+  skipSeconds: 0.4,
+  /** Space between the first circle and the word under it, in px. */
+  hintGap: 18,
 
   /** Points sampled along the name, and how many circles redraw it. */
   samples: 2048,
